@@ -3,7 +3,7 @@ Last week, I received a request to provide some samples on the Shift8 PHP Librar
 It is a simple AJAX application that will display the active channels and update them on hangup. (Something like Flash Operator Panel). First off here is how it looks:</p>
 
 
-<img class="aligncenter" src="http://www.foriamroot.org/shift8/demo-screenshot.png" alt="Shift8 Demo" />
+<img class="aligncenter" src="https://raw.githubusercontent.com/twmobius/Shift8/master/docs/demo-screenshot.png" alt="Shift8 Demo" />
 
 So let's see how this application got crafted. Such kind of applications require two parts. The Poller section that retrieves the information from the remote asterisk and the Javascript equivalent to display the information in the user's browser.
 
