@@ -2,12 +2,14 @@ Last week, I received a request to provide some samples on the Shift8 PHP Librar
 
 It is a simple AJAX application that will display the active channels and update them on hangup. (Something like Flash Operator Panel). First off here is how it looks:</p>
 
+
 <img class="aligncenter" src="http://www.foriamroot.org/shift8/demo-screenshot.png" alt="Shift8 Demo" />
 
 So let's see how this application got crafted. Such kind of applications require two parts. The Poller section that retrieves the information from the remote asterisk and the Javascript equivalent to display the information in the user's browser.
 
 Here is the poller:
-`
+
+```
 session_start();
 
 //
@@ -110,19 +112,20 @@ echo json_encode(
                 'type'   => 'success',
                 'events' => $poller->getEvents()
         )
-);`
+);
+```
 
-As you can see from the comments we create a <a title="Shift8_Event_Listener" href="/shift8/api/Shift8/Shift8_Event_Listener.html">Shift8_Event_Listener</a> class and we pass it to the Shift8 library so that we can easily intercept all the events that we receive from the remote asterisk server. We also create a <a title="Shift8_Event_Filter" href="/shift8/api/Shift8/Shift8_Event_Filter.html">Shift8_Event_Filter</a> object to filter out the events that are not needed and only keep the events that are of interest to us. (In our case, 'Newchannel' for new channel creation and 'Hangup' for channel termination).
+As you can see from the comments we create a ```Shift8_Event_Listener``` class and we pass it to the Shift8 library so that we can easily intercept all the events that we receive from the remote asterisk server. We also create a ```Shift8_Event_Filter``` object to filter out the events that are not needed and only keep the events that are of interest to us. (In our case, ```Newchannel``` for new channel creation and ```Hangup``` for channel termination).
 
-One interesting note is the use of the <b>getCookie()/setCookie()</b> functions of the Shift8 PHP library. AJAM uses a cookie to keep the session open between the client and the manager. In order to be able to maintain an open session in between AJAX calls on first login(), we get the cookie value via getCookie() and store it in the user's $_SESSION. If the value exists from that point on we keep using it for every subsequent request to AJAM. If method waitEvent() returns null we presume that the session has expired, we unset the $_SESSION variable thus forcing the poller to re-login on the next request.
+One interesting note is the use of the ```getCookie()/setCookie()``` functions of the Shift8 PHP library. AJAM uses a cookie to keep the session open between the client and the manager. In order to be able to maintain an open session in between AJAX calls on first ```login()```, we get the cookie value via ```getCookie()``` and store it in the user's ```$_SESSION```. If the value exists from that point on we keep using it for every subsequent request to AJAM. If method ```waitEvent()``` returns null we presume that the session has expired, we unset the ```$_SESSION``` variable thus forcing the poller to re-login on the next request.
 
 Please note that there is one more thing not handled by this poller. If you were to do multiple requests using AJAX <b>please remember that PHP Sessions are locking.</b> Thus you can't have an open connection to the poller waiting for events from the remote asterisk and perform another command on the Asterisk at the same time. (PHP will wait for the poller to return before unlocking the session and giving access to the next request). (This is a common scenario which you will face if you need to terminate or spy an active channel - <a href="/how-to-perform-chanspy-from-asterisk-manager-using-shift8/" class="how to perform chanspy from asterisk manager interface">See here on how to spy a channel via Shift8</a>). 
 
-In order to avoid this you must use <a href="http://php.net/manual/en/function.session-write-close.php">session_write_close()</a> before calling WaitEvent() so that the session is released before polling the remote server. However if you have closed the session before the WaitEvent() you cannot unset the $_SESSION['acookie'] on null return. (You should have another AJAX request pinging the remote asterisk (See <a href="/shift8/api/Shift8/Shift8.html#ping">ping()</a>) and if the request fails re-login)
+In order to avoid this you must use <a href="http://php.net/manual/en/function.session-write-close.php">session_write_close()</a> before calling ```WaitEvent()``` so that the session is released before polling the remote server. However if you have closed the session before the ```WaitEvent()``` you cannot unset the $_SESSION['acookie'] on null return. (You should have another AJAX request pinging the remote asterisk (See ```ping()```) and if the request fails re-login)
 
 Finally we fire up the poller and return the events trapped via a JSON reply back to the Javascript side. Here is a dummy Javascript file: (I am using jQuery)
 
-`
+```
 Poller = function( container ) {
         var me = this;
         var _channels = [];
@@ -182,11 +185,11 @@ $(document).ready(function() {
         var poller = new Poller($("#calls"));
         poller.poll();
 });
-`
+```
 
 Here things are simple. We perform an AJAX request to poller.php (using a random number to avoid browser caching), get the JSON result and append/delete the call div to the container object ($("#calls")).
 
-While writing this demo, I stumbled upon two bugs of the Shift8 library so I've released a new version 0.1.3 found <a href="/shift8-php-asterisk-manager-library/">here</a>. Also please note that the way I've build this little demo will only display new calls in the browser and not already established calls.
+While writing this demo, I stumbled upon two bugs of the Shift8 library so I've released a new version 0.1.3 found <a href="https://github.com/twmobius/Shift8">here</a>. Also please note that the way I've build this little demo will only display new calls in the browser and not already established calls.
 
 > Ideas/Improvements
 
